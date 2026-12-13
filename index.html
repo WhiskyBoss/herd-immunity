@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>群體免疫門檻實驗室｜Herd Immunity & SIR Model</title>
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--card2:#16233c;--ink:#e2e8f0;--muted:#94a3b8;--accent:#4ade80;--accent2:#38bdf8;--warn:#fbbf24;--bad:#f87171;--line:#334155}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);line-height:1.65}
+header{padding:28px 18px 10px;max-width:1080px;margin:auto}
+h1{margin:0 0 4px;font-size:clamp(1.6rem,5vw,2.4rem)}
+.sub{color:var(--muted);margin:0}
+main{max-width:1080px;margin:auto;padding:12px 18px 40px;display:grid;gap:16px}
+.disclaimer{background:#451a03;border:2px solid var(--warn);color:#fde68a;border-radius:12px;padding:14px 16px;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.card h2{margin:0 0 10px;font-size:1.2rem}
+.card h3{margin:16px 0 6px;font-size:1.02rem;color:var(--accent2)}
+p{margin:6px 0}
+.muted{color:var(--muted);font-size:.92rem}
+.formula{background:var(--card2);border-left:4px solid var(--accent);border-radius:8px;padding:10px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;overflow-x:auto;white-space:nowrap}
+.grid{display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:760px){.grid{grid-template-columns:1fr 1fr}}
+label{display:block;margin:14px 0 2px;font-weight:600}
+label .val{color:var(--accent2);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--accent);height:32px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+button{background:var(--card2);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;font-size:.95rem}
+button:hover,button:focus-visible{border-color:var(--accent2);outline:none}
+button.active{background:var(--accent);color:#052e16;border-color:var(--accent);font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px}
+@media(min-width:760px){.stats{grid-template-columns:repeat(4,1fr)}}
+.stat{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center}
+.stat .n{font-size:1.3rem;font-weight:800;font-variant-numeric:tabular-nums}
+.stat .u{color:var(--muted);font-size:.8rem}
+canvas{width:100%;height:auto;display:block;background:#0b1220;border:1px solid var(--line);border-radius:10px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.88rem;color:var(--muted)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+table{width:100%;border-collapse:collapse;font-size:.94rem}
+th,td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:left}
+footer{max-width:1080px;margin:auto;padding:0 18px 36px;color:var(--muted);font-size:.92rem}
+.tag{display:inline-block;background:#14532d;color:#bbf7d0;border-radius:6px;padding:1px 8px;font-size:.8rem;font-weight:700}
+.check{display:flex;gap:8px;align-items:center;margin-top:14px;font-weight:600}
+.check input{width:20px;height:20px;accent-color:var(--accent)}
+</style>
+</head>
+<body>
+<header>
+<h1>🛡️ 群體免疫門檻實驗室</h1>
+<p class="sub">Herd Immunity Threshold — R₀、有效再生數與 SIR 流行曲線模擬（教學模型）</p>
+</header>
+<main>
+<div class="disclaimer" role="alert">⚠️ 非醫療建議：本站僅供教育用途，非醫療建議，不能用於診斷或治療，也不能作為個人或公共衛生決策依據。所有 R₀、疫苗效力與曲線皆為示意／教學模型簡化結果；疫苗與防疫問題請諮詢合格醫療專業人員與官方衛生機關。</div>
+
+<section class="card">
+<h2>1️⃣ 基本再生數 R₀ 與群體免疫門檻</h2>
+<p><strong>R₀</strong> 是在「全體皆易感、無任何介入」的理想化族群中，一名感染者平均傳染給多少人。若族群中有比例 <em>p</em> 的人具有免疫力，易感者比例只剩 (1−p)，每名感染者實際造成的續發感染約為 R₀(1−p)。當它降到 1 以下，疫情在模型中就無法自我維持——解出這個臨界點，就是<strong>群體免疫門檻（herd immunity threshold, HIT）</strong>：</p>
+<p class="formula">HIT = 1 − 1/R₀　　（R₀ = 2 → 50%；R₀ = 4 → 75%；R₀ = 15 → 約 93%）</p>
+<p>注意曲線的形狀：R₀ 從 1.3 升到 4，門檻從 23% 陡升到 75%；但 R₀ 從 10 升到 20，門檻只從 90% 升到 95%——門檻會「飽和」逼近 100%，這正是高傳染力疾病難以單靠免疫覆蓋壓制的原因之一。</p>
+<canvas id="hitChart" width="960" height="320" aria-label="群體免疫門檻對 R0 曲線"></canvas>
+<div class="legend"><span><span class="dot" style="background:#4ade80"></span>HIT = 1 − 1/R₀</span><span><span class="dot" style="background:#f87171"></span>目前 R₀ 位置</span></div>
+</section>
+
+<section class="card">
+<h2>2️⃣ 疾病預設（文獻約略範圍，示意）</h2>
+<p class="muted">下表 R₀ 為教科書／文獻常引用的<strong>約略範圍</strong>，實際值隨病毒株、族群密度、行為、季節與估計方法大幅變動，不可當作精確常數。點選預設會把滑桿設到範圍內的示意代表值。</p>
+<div class="btns" id="presetBtns">
+<button data-preset="influenza">🤧 流感（季節性）</button>
+<button data-preset="ebola">🦠 伊波拉</button>
+<button data-preset="covidAncestral">😷 COVID-19 原始株</button>
+<button data-preset="polio">♿ 小兒麻痺</button>
+<button data-preset="covidOmicron">😷 COVID-19 Omicron 系</button>
+<button data-preset="measles">🔴 麻疹</button>
+</div>
+<p id="presetNote" class="muted"></p>
+<table>
+<tr><th>疾病</th><th>R₀ 約略範圍（文獻）</th><th>對應 HIT</th></tr>
+<tr><td>季節性流感</td><td>約 1.2–1.5</td><td>約 17–33%</td></tr>
+<tr><td>伊波拉病毒病</td><td>約 1.5–2.5</td><td>約 33–60%</td></tr>
+<tr><td>COVID-19 原始株</td><td>約 2–3</td><td>約 50–67%</td></tr>
+<tr><td>小兒麻痺</td><td>約 5–7</td><td>約 80–86%</td></tr>
+<tr><td>COVID-19 Omicron 系變異株</td><td>估計變異大，常引約 8 以上</td><td>約 88% 以上</td></tr>
+<tr><td>麻疹</td><td>約 12–18</td><td>約 92–94%</td></tr>
+</table>
+</section>
+
+<section class="card">
+<h2>3️⃣ 有效再生數 Re：覆蓋率 × 疫苗效力</h2>
+<p>疫苗不是 100% 有效，所以「打了疫苗的人」不等於「完全免疫的人」。在最簡單的模型裡，有效免疫比例 = 覆蓋率 × 效力（對感染的保護力，示意），於是：</p>
+<p class="formula">Re = R₀ × (1 − 覆蓋率 × 效力)　　所需覆蓋率 = HIT / 效力</p>
+<p>若效力不足，所需覆蓋率可能超過 100%——意思是<strong>單靠這支疫苗在這個模型裡達不到門檻</strong>，還需要其他措施把傳播壓下來（這也是 Re 會隨行為與介入改變的原因）。</p>
+<div class="grid">
+<div>
+<label for="r0">基本再生數 R₀ <span class="val" id="r0Val"></span></label>
+<input type="range" id="r0" min="5" max="200" step="1" value="30">
+<label for="coverage">疫苗覆蓋率 <span class="val" id="coverageVal"></span></label>
+<input type="range" id="coverage" min="0" max="100" step="1" value="60">
+<label for="efficacy">疫苗效力（對感染，示意）<span class="val" id="efficacyVal"></span></label>
+<input type="range" id="efficacy" min="30" max="100" step="1" value="90">
+<label for="period">平均傳染期（天，示意）<span class="val" id="periodVal"></span></label>
+<input type="range" id="period" min="2" max="14" step="1" value="7">
+<label class="check"><input type="checkbox" id="compare" checked> 疊加「無疫苗」對照曲線（虛線）</label>
+</div>
+<div>
+<div class="stats">
+<div class="stat"><div class="n" id="hitOut">–</div><div class="u">群體免疫門檻 HIT</div></div>
+<div class="stat"><div class="n" id="reqOut">–</div><div class="u">所需覆蓋率（÷效力）</div></div>
+<div class="stat"><div class="n" id="reOut">–</div><div class="u">有效再生數 Re</div></div>
+<div class="stat"><div class="n" id="immuneOut">–</div><div class="u">有效免疫比例</div></div>
+</div>
+<p id="reNote" class="muted"></p>
+</div>
+</div>
+</section>
+
+<section class="card">
+<h2>4️⃣ SIR 模型：流行曲線模擬</h2>
+<p>SIR 把族群分成<strong>易感 S、感染中 I、康復／免疫 R</strong> 三格，以常微分方程描述人流動的速度（本站用 RK4 數值積分，β = R₀γ、γ = 1/傳染期）：</p>
+<p class="formula">dS/dt = −βSI　　dI/dt = βSI − γI　　dR/dt = γI　　（S+I+R = 1）</p>
+<canvas id="sirChart" width="960" height="400" aria-label="SIR 流行曲線圖"></canvas>
+<div class="legend">
+<span><span class="dot" style="background:#38bdf8"></span>S 易感</span>
+<span><span class="dot" style="background:#f87171"></span>I 感染中</span>
+<span><span class="dot" style="background:#4ade80"></span>R 康復／免疫（含疫苗免疫）</span>
+<span>虛線：無疫苗時的 I</span>
+</div>
+<div class="stats">
+<div class="stat"><div class="n" id="peakOut">–</div><div class="u">感染高峰（占族群 %）</div></div>
+<div class="stat"><div class="n" id="peakDayOut">–</div><div class="u">高峰日（第幾天）</div></div>
+<div class="stat"><div class="n" id="finalOut">–</div><div class="u">最終累計感染（占族群 %）</div></div>
+<div class="stat"><div class="n" id="compareOut">–</div><div class="u">無疫苗時高峰 / 最終累計</div></div>
+</div>
+<p id="sirNote" class="muted"></p>
+<p>兩個值得親手驗證的現象：① 即使 Re 還大於 1、疫情仍會爆發，覆蓋率也能把高峰<strong>壓低、延後</strong>（「壓平曲線」），減輕同一時間的醫療負荷；② 疫情結束時累計感染常<strong>超過</strong> HIT——因為高峰過後仍有慣性，這正是「最終規模關係」描述的 overshoot。</p>
+</section>
+
+<section class="card">
+<h2>5️⃣ 最終規模關係（final size relation）</h2>
+<p>在全易感、無介入的 SIR 模型裡，疫情結束時總感染比例 z 滿足一個漂亮的隱式方程（本站以二分法求解）：</p>
+<p class="formula">z = 1 − e^(−R₀·z)　　目前 R₀ 的理論最終規模：<span id="finalTheory">–</span></p>
+<p>例如 R₀ = 2 時門檻是 50%，但最終約 80% 的人會被感染——遠超過門檻。這說明 HIT 是「疫情開始衰退的轉折點」，不是「疫情會停在這裡的牆」。本站模擬的最終累計（無疫苗、初始感染極少）應與這個理論值接近，可互相驗證。</p>
+</section>
+
+<section class="card">
+<h2>6️⃣ 為什麼門檻不是一堵魔法牆（誠實標示）</h2>
+<p>・<strong>異質性</strong>：真實族群的接觸不是均勻混合——年齡、職業、地區與社交網絡讓免疫「分布」和「平均值」一樣重要；未接種者若群聚，局部仍可爆發，即使全國平均超過門檻。</p>
+<p>・<strong>免疫會衰減、病毒會變異</strong>：效力隨時間下降與新變異株會讓有效免疫比例與 R₀ 漂移，門檻是移動的目標。</p>
+<p>・<strong>疫苗效力分層</strong>：對感染、對傳播、對重症的保護力不同；本站只用單一「對感染效力」示意，簡化了真實圖像。</p>
+<p>・<strong>R₀ 不是病毒的固有常數</strong>：它取決於族群與環境；口罩、通風、隔離等措施改變的是 Re，而不是病毒本身。</p>
+<p>・<strong>SIR 的簡化</strong>：無潛伏期（SEIR 才有）、無年齡結構、無出生死亡與再感染、傳染期假設指數分布。曲線形狀是教學示意，不是任何真實疫情的預測。</p>
+<p><span class="tag">示意</span> 本站所有數字皆為教學模型結果。保護無法接種疫苗的人（嬰兒、免疫低下者）正是群體免疫概念的倫理核心，但個人接種決策請諮詢醫療專業人員。</p>
+</section>
+</main>
+<footer>
+<p>⚠️ 非醫療建議：本站僅供教育用途，非醫療建議，不能用於診斷或治療，也不能作為個人或公共衛生決策依據。所有數值皆為示意／教學模型結果。</p>
+<p>群體免疫門檻實驗室（Herd Immunity &amp; SIR Model）・單一 HTML 檔案、無外部相依、可離線使用。</p>
+</footer>
+
+<script>
+"use strict";
+/* ---------- core model (pure functions, exposed for testing) ---------- */
+function herdImmunityThreshold(r0){ return r0 <= 1 ? 0 : 1 - 1 / r0; }
+function effectiveR(r0, coverage, efficacy){ return r0 * (1 - coverage * efficacy); }
+function requiredCoverage(r0, efficacy){
+  if (efficacy <= 0) return Infinity;
+  return herdImmunityThreshold(r0) / efficacy;
+}
+/* Final size z = 1 - exp(-R0 z), bisection; z=0 when R0<=1 */
+function finalSizeTheory(r0){
+  if (r0 <= 1) return 0;
+  var lo = 1e-9, hi = 1;
+  for (var i = 0; i < 200; i++){
+    var mid = (lo + hi) / 2;
+    if (1 - Math.exp(-r0 * mid) > mid) lo = mid; else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+/* SIR with RK4. Fractions of population; vaccinated-immune start in R. */
+function simulateSIR(opts){
+  var r0 = opts.r0, coverage = opts.coverage || 0, efficacy = (opts.efficacy === undefined ? 1 : opts.efficacy);
+  var period = opts.infectiousPeriodDays || 7, days = opts.days || 365;
+  var i0 = opts.initialInfected === undefined ? 0.001 : opts.initialInfected;
+  var immune0 = Math.min(0.999, coverage * efficacy);
+  var gamma = 1 / period, beta = r0 * gamma;
+  var S = Math.max(0, 1 - immune0 - i0), I = i0, R = immune0;
+  var dt = 0.05, series = [{t:0, S:S, I:I, R:R}];
+  var peakI = I, peakDay = 0;
+  function deriv(s, i){ var inf = beta * s * i; return [-inf, inf - gamma * i, gamma * i]; }
+  var steps = Math.round(days / dt), sampleEvery = Math.round(1 / dt);
+  for (var k = 1; k <= steps; k++){
+    var a = deriv(S, I);
+    var b = deriv(S + dt*a[0]/2, I + dt*a[1]/2);
+    var c = deriv(S + dt*b[0]/2, I + dt*b[1]/2);
+    var d = deriv(S + dt*c[0], I + dt*c[1]);
+    S += dt * (a[0] + 2*b[0] + 2*c[0] + d[0]) / 6;
+    I += dt * (a[1] + 2*b[1] + 2*c[1] + d[1]) / 6;
+    R = 1 - S - I;
+    var t = k * dt;
+    if (I > peakI){ peakI = I; peakDay = t; }
+    if (k % sampleEvery === 0 || k === steps) series.push({t:t, S:S, I:I, R:R});
+  }
+  return {series: series, peakI: peakI, peakDay: peakDay,
+          finalSize: 1 - S - immune0, finalS: S, finalR: R,
+          immune0: immune0, Re: effectiveR(r0, coverage, efficacy),
+          hit: herdImmunityThreshold(r0)};
+}
+var PRESETS = {
+  influenza:      {r0:1.3, coverage:50, efficacy:60, period:4,  note:"季節性流感：R₀ 約 1.2–1.5（示意代表值 1.3），門檻僅約 23%，但病毒株每年漂移、效力有限，實務上靠年度接種降低重症與傳播。"},
+  ebola:          {r0:1.8, coverage:0,  efficacy:90, period:9,  note:"伊波拉：R₀ 約 1.5–2.5（示意 1.8）。傳播主要經體液接觸，隔離與接觸者追蹤能有效壓低 Re。"},
+  covidAncestral: {r0:2.5, coverage:60, efficacy:90, period:7,  note:"COVID-19 原始株：R₀ 約 2–3（示意 2.5），門檻約 60%。"},
+  polio:          {r0:6,   coverage:85, efficacy:95, period:10, note:"小兒麻痺：R₀ 約 5–7（示意 6），門檻約 83%；高覆蓋率接種是全球根除計畫的核心。"},
+  covidOmicron:   {r0:8,   coverage:85, efficacy:70, period:5,  note:"COVID-19 Omicron 系：R₀ 估計變異大、常引約 8 以上（示意 8），且免疫逃逸使對感染效力下降，模型中單靠疫苗難以達到門檻。"},
+  measles:        {r0:15,  coverage:95, efficacy:97, period:8,  note:"麻疹：R₀ 約 12–18（示意 15），門檻約 93%；疫苗效力高但覆蓋率只要小幅下滑，未接種群聚就可能爆發。"}
+};
+var state = {r0:3, coverage:0.6, efficacy:0.9, period:7, compare:true, preset:"custom"};
+function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
+function currentSim(){ return simulateSIR({r0:state.r0, coverage:state.coverage, efficacy:state.efficacy, infectiousPeriodDays:state.period}); }
+function noVaxSim(){ return simulateSIR({r0:state.r0, coverage:0, efficacy:state.efficacy, infectiousPeriodDays:state.period}); }
+
+/* ---------- UI ---------- */
+var $ = function(id){ return document.getElementById(id); };
+function fmt(x,d){ return (Math.round(x*Math.pow(10,d))/Math.pow(10,d)).toFixed(d); }
+function pct(x,d){ return fmt(x*100, d===undefined?1:d) + "%"; }
+function axes(ctx,W,H,padL,padR,padT,padB,yTicks,xTicks){
+  ctx.strokeStyle="#334155"; ctx.fillStyle="#94a3b8"; ctx.font="13px system-ui"; ctx.lineWidth=1;
+  yTicks.forEach(function(yt){
+    ctx.beginPath(); ctx.moveTo(padL,yt.y); ctx.lineTo(W-padR,yt.y); ctx.stroke();
+    ctx.fillText(yt.label, 8, yt.y+4);
+  });
+  xTicks.forEach(function(xt){ ctx.fillText(xt.label, xt.x-10, H-10); });
+}
+function drawHit(){
+  var cv=$("hitChart"); if(!cv) return;
+  var ctx=cv.getContext && cv.getContext("2d"); if(!ctx) return;
+  var W=cv.width,H=cv.height,padL=56,padR=16,padT=18,padB=36;
+  ctx.clearRect(0,0,W,H);
+  function X(r){ return padL+(W-padL-padR)*(r-0.5)/19.5; }
+  function Y(v){ return padT+(H-padT-padB)*(1-v); }
+  axes(ctx,W,H,padL,padR,padT,padB,
+    [0,0.25,0.5,0.75,1].map(function(v){return{y:Y(v),label:fmt(v*100,0)+"%"};}),
+    [1,2,4,8,12,16,20].map(function(r){return{x:X(r),label:String(r)};}));
+  ctx.fillStyle="#94a3b8"; ctx.fillText("R₀", W-padR-24, H-10);
+  ctx.strokeStyle="#4ade80"; ctx.lineWidth=2.5; ctx.beginPath();
+  for(var i=0;i<=200;i++){ var r=0.5+19.5*i/200, v=herdImmunityThreshold(r);
+    i?ctx.lineTo(X(r),Y(v)):ctx.moveTo(X(r),Y(v)); }
+  ctx.stroke();
+  var hit=herdImmunityThreshold(state.r0);
+  ctx.fillStyle="#f87171"; ctx.beginPath(); ctx.arc(X(state.r0),Y(hit),7,0,Math.PI*2); ctx.fill();
+  ctx.fillText("R₀="+fmt(state.r0,1)+" → HIT "+pct(hit,0), Math.min(X(state.r0)+12,W-170), Y(hit)-10);
+}
+function drawSIR(sim, base){
+  var cv=$("sirChart"); if(!cv) return;
+  var ctx=cv.getContext && cv.getContext("2d"); if(!ctx) return;
+  var W=cv.width,H=cv.height,padL=56,padR=16,padT=18,padB=36;
+  ctx.clearRect(0,0,W,H);
+  var tMax=365;
+  /* zoom time axis to where action is, but keep at least 90 days */
+  var lastActive=90;
+  sim.series.forEach(function(p){ if(p.I>0.0005) lastActive=Math.max(lastActive,p.t); });
+  if(base) base.series.forEach(function(p){ if(p.I>0.0005) lastActive=Math.max(lastActive,p.t); });
+  tMax=Math.min(365, Math.ceil((lastActive+15)/30)*30);
+  function X(t){ return padL+(W-padL-padR)*t/tMax; }
+  function Y(v){ return padT+(H-padT-padB)*(1-v); }
+  var xt=[]; for(var t=0;t<=tMax;t+=Math.max(30,Math.round(tMax/6/10)*10)) xt.push({x:X(t),label:String(t)});
+  axes(ctx,W,H,padL,padR,padT,padB,
+    [0,0.25,0.5,0.75,1].map(function(v){return{y:Y(v),label:fmt(v*100,0)+"%"};}), xt);
+  ctx.fillStyle="#94a3b8"; ctx.fillText("天", W-padR-20, H-10);
+  function line(series,key,color,width,dash){
+    ctx.strokeStyle=color; ctx.lineWidth=width; ctx.setLineDash(dash||[]); ctx.beginPath();
+    var started=false;
+    series.forEach(function(p){ if(p.t>tMax) return;
+      started?ctx.lineTo(X(p.t),Y(p[key])):ctx.moveTo(X(p.t),Y(p[key])); started=true; });
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+  if(base) line(base.series,"I","#fca5a5",1.8,[6,5]);
+  line(sim.series,"S","#38bdf8",2.2);
+  line(sim.series,"R","#4ade80",2.2);
+  line(sim.series,"I","#f87171",2.8);
+  ctx.fillStyle="#f87171"; ctx.beginPath();
+  ctx.arc(X(Math.min(sim.peakDay,tMax)),Y(sim.peakI),6,0,Math.PI*2); ctx.fill();
+  ctx.fillText("高峰 "+pct(sim.peakI,1)+"（第 "+fmt(sim.peakDay,0)+" 天）",
+    Math.min(X(sim.peakDay)+10,W-190), Math.max(Y(sim.peakI)-10,24));
+}
+function update(){
+  $("r0Val").textContent=fmt(state.r0,1);
+  $("coverageVal").textContent=pct(state.coverage,0);
+  $("efficacyVal").textContent=pct(state.efficacy,0);
+  $("periodVal").textContent=state.period+" 天";
+  var hit=herdImmunityThreshold(state.r0);
+  var req=requiredCoverage(state.r0,state.efficacy);
+  var re=effectiveR(state.r0,state.coverage,state.efficacy);
+  $("hitOut").textContent=pct(hit,1);
+  $("reqOut").textContent=req>1?">100%（達不到）":pct(req,1);
+  $("reOut").textContent=fmt(re,2);
+  $("immuneOut").textContent=pct(state.coverage*state.efficacy,1);
+  $("reNote").textContent = re<1
+    ? "Re = "+fmt(re,2)+" < 1：模型中每名感染者平均傳染不到 1 人，疫情將逐漸衰退（仍可能有零星傳播鏈，且真實世界有異質性，見下方說明）。"
+    : "Re = "+fmt(re,2)+" ≥ 1：模型中疫情仍可自我維持並成長；提高覆蓋率或效力、或以其他措施壓低傳播，都能把 Re 拉向 1 以下。";
+  var sim=currentSim(), base=state.compare?noVaxSim():null;
+  $("peakOut").textContent=pct(sim.peakI,1);
+  $("peakDayOut").textContent=fmt(sim.peakDay,0);
+  $("finalOut").textContent=pct(sim.finalSize,1);
+  var baseAll=noVaxSim();
+  $("compareOut").textContent=pct(baseAll.peakI,1)+" / "+pct(baseAll.finalSize,1);
+  $("finalTheory").textContent=pct(finalSizeTheory(state.r0),1)+"（R₀ = "+fmt(state.r0,1)+"）";
+  $("sirNote").textContent="模擬結果（示意，365 天、初始感染 0.1%）：高峰 "+pct(sim.peakI,1)+
+    " 於第 "+fmt(sim.peakDay,0)+" 天，最終累計感染 "+pct(sim.finalSize,1)+
+    "；無疫苗對照高峰 "+pct(baseAll.peakI,1)+"、最終累計 "+pct(baseAll.finalSize,1)+"。";
+  drawHit(); drawSIR(sim,base);
+}
+function syncSliders(){
+  $("r0").value=Math.round(state.r0*10);
+  $("coverage").value=Math.round(state.coverage*100);
+  $("efficacy").value=Math.round(state.efficacy*100);
+  $("period").value=state.period;
+  $("compare").checked=state.compare;
+}
+function applyPreset(name){
+  var p=PRESETS[name]; if(!p) return false;
+  state.r0=p.r0; state.coverage=p.coverage/100; state.efficacy=p.efficacy/100;
+  state.period=p.period; state.preset=name;
+  $("presetNote").textContent=p.note;
+  var btns=document.querySelectorAll("#presetBtns button");
+  for(var i=0;i<btns.length;i++) btns[i].classList.toggle("active",btns[i].getAttribute("data-preset")===name);
+  syncSliders(); update(); return true;
+}
+function bind(){
+  $("r0").addEventListener("input",function(e){state.r0=+e.target.value/10;state.preset="custom";update();});
+  $("coverage").addEventListener("input",function(e){state.coverage=+e.target.value/100;state.preset="custom";update();});
+  $("efficacy").addEventListener("input",function(e){state.efficacy=+e.target.value/100;state.preset="custom";update();});
+  $("period").addEventListener("input",function(e){state.period=+e.target.value;state.preset="custom";update();});
+  $("compare").addEventListener("change",function(e){state.compare=!!e.target.checked;update();});
+  var btns=document.querySelectorAll("#presetBtns button");
+  for(var i=0;i<btns.length;i++)(function(btn){
+    btn.addEventListener("click",function(){applyPreset(btn.getAttribute("data-preset"));});
+  })(btns[i]);
+}
+bind(); syncSliders(); update();
+
+window.__app={
+  state:state, presets:PRESETS,
+  herdImmunityThreshold:herdImmunityThreshold, HIT:herdImmunityThreshold,
+  effectiveR:effectiveR, requiredCoverage:requiredCoverage,
+  finalSizeTheory:finalSizeTheory, simulateSIR:simulateSIR,
+  applyPreset:applyPreset, currentSim:currentSim, noVaxSim:noVaxSim,
+  setParams:function(o){
+    if(o.r0!==undefined) state.r0=clamp(o.r0,0.5,20);
+    if(o.coverage!==undefined) state.coverage=clamp(o.coverage,0,1);
+    if(o.efficacy!==undefined) state.efficacy=clamp(o.efficacy,0.3,1);
+    if(o.period!==undefined) state.period=clamp(o.period,2,14);
+    if(o.compare!==undefined) state.compare=!!o.compare;
+    syncSliders(); update(); return state;
+  }
+};
+</script>
+</body>
+</html>
